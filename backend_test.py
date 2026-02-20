@@ -528,6 +528,7 @@ def main():
     tester.test_authenticated_endpoints()
     
     # Test workflows
+    tester.test_service_charges()
     tester.test_reservations_workflow()
     tester.test_invoicing()
 
