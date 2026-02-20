@@ -45,6 +45,7 @@ app.include_router(reservations_router)
 app.include_router(invoices_router)
 app.include_router(settings_router)
 app.include_router(dashboard_router)
+app.include_router(service_charges_router)
 
 
 @app.get("/api")
