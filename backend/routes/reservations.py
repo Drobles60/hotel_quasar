@@ -73,7 +73,7 @@ async def reservation_calendar(
     return {"reservations": reservations, "rooms": rooms, "month": m, "year": y}
 
 
-@router.post("")
+@router.post("", status_code=201)
 async def create_reservation(data: ReservationInput, user=Depends(get_current_user)):
     doc = data.model_dump()
     doc["id"] = str(uuid.uuid4())
