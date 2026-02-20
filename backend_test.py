@@ -280,13 +280,86 @@ class HotelAPITester:
                 description="Change reservation to confirmed"
             )
 
+    def test_service_charges(self):
+        """Test service charges CRUD operations"""
+        if not self.admin_token:
+            print("❌ Skipping service charges tests - no admin token")
+            return
+
+        print(f"\n🛎️ Testing Service Charges APIs...")
+
+        # Get a reservation for testing
+        success, reservations = self.run_test(
+            "Get Reservations for Service Charges",
+            "GET", 
+            "api/reservations?limit=1",
+            200,
+            token=self.admin_token,
+            description="Get a reservation for service charges testing"
+        )
+
+        if not (success and reservations.get('items')):
+            print("❌ No reservations found for service charges testing")
+            return
+
+        reservation_id = reservations['items'][0]['id']
+        print(f"   Using reservation ID: {reservation_id}")
+
+        # Test creating service charges
+        charge_data = {
+            "reservation_id": reservation_id,
+            "description": "Botella de agua minibar",
+            "category": "minibar", 
+            "quantity": 2,
+            "unit_price": 8000
+        }
+
+        success, charge = self.run_test(
+            "Create Service Charge",
+            "POST",
+            "api/service-charges",
+            201,
+            data=charge_data,
+            token=self.admin_token,
+            description="Create a service charge"
+        )
+
+        charge_id = None
+        if success and charge.get('id'):
+            charge_id = charge['id']
+            print(f"   Created charge ID: {charge_id}")
+
+        # Test listing service charges
+        success, charges_list = self.run_test(
+            "List Service Charges", 
+            "GET",
+            f"api/service-charges/{reservation_id}",
+            200,
+            token=self.admin_token,
+            description=f"List service charges for reservation {reservation_id}"
+        )
+
+        if success and charges_list:
+            print(f"   Found {len(charges_list)} service charges")
+
+        # Test deleting service charge
+        if charge_id:
+            self.run_test(
+                "Delete Service Charge",
+                "DELETE",
+                f"api/service-charges/{charge_id}",
+                200,
+                token=self.admin_token,
+                description=f"Delete service charge {charge_id}"
+            )
+
     def test_invoicing(self):
         """Test invoicing workflow"""
         if not self.admin_token:
             print("❌ Skipping invoice tests - no admin token")
             return
 
-        print(f"\n💰 Testing Invoicing...")
+        print(f"\n💰 Testing Enhanced Invoicing...")
 
         # Get reservations to test invoicing
         success, reservations = self.run_test(
@@ -300,23 +373,81 @@ class HotelAPITester:
 
         if success and reservations.get('items'):
             reservation_id = reservations['items'][0]['id']
+            print(f"   Using reservation ID: {reservation_id}")
             
-            # Get/Create invoice
+            # Create a service charge first
+            charge_data = {
+                "reservation_id": reservation_id,
+                "description": "Restaurante - Cena buffet",
+                "category": "restaurante", 
+                "quantity": 1,
+                "unit_price": 75000
+            }
+
+            charge_success, charge = self.run_test(
+                "Create Service Charge for Invoice",
+                "POST",
+                "api/service-charges", 
+                201,
+                data=charge_data,
+                token=self.admin_token,
+                description="Add service charge before invoice generation"
+            )
+
+            # Get/Create invoice with line items
             success, invoice = self.run_test(
-                "Get Invoice",
+                "Get Invoice with Line Items",
                 "GET",
                 f"api/invoices/{reservation_id}",
                 200,
                 token=self.admin_token,
-                description=f"Get invoice for reservation {reservation_id}"
+                description=f"Get enhanced invoice for reservation {reservation_id}"
             )
 
             if success and invoice.get('id'):
+                # Verify invoice has line_items
+                if 'line_items' in invoice:
+                    print(f"   ✓ Invoice includes line_items: {len(invoice['line_items'])} items")
+                    room_items = [item for item in invoice['line_items'] if item.get('type') == 'room']
+                    service_items = [item for item in invoice['line_items'] if item.get('type') == 'service']
+                    print(f"   ✓ Room charges: {len(room_items)}, Service charges: {len(service_items)}")
+                else:
+                    print(f"   ❌ Invoice missing line_items field")
+
+                # Test PDF export
+                try:
+                    import requests
+                    pdf_url = f"{self.base_url}/api/invoices/{reservation_id}/pdf"
+                    headers = {'Authorization': f'Bearer {self.admin_token}'}
+                    pdf_response = requests.get(pdf_url, headers=headers, timeout=15)
+                    
+                    if pdf_response.status_code == 200 and pdf_response.headers.get('content-type') == 'application/pdf':
+                        self.tests_run += 1
+                        self.tests_passed += 1
+                        print(f"\n🔍 Testing PDF Export...")
+                        print(f"✅ Passed - PDF exported successfully (Size: {len(pdf_response.content)} bytes)")
+                    else:
+                        self.tests_run += 1
+                        print(f"\n🔍 Testing PDF Export...")
+                        print(f"❌ Failed - Expected PDF, got {pdf_response.status_code} with content-type: {pdf_response.headers.get('content-type')}")
+                        self.failed_tests.append({
+                            "test": "PDF Export",
+                            "endpoint": f"api/invoices/{reservation_id}/pdf",
+                            "expected": "200 with PDF content",
+                            "actual": f"{pdf_response.status_code} with {pdf_response.headers.get('content-type')}"
+                        })
+                except Exception as e:
+                    self.tests_run += 1
+                    print(f"\n🔍 Testing PDF Export...")
+                    print(f"❌ Failed - Error: {str(e)}")
+                    self.failed_tests.append({"test": "PDF Export", "endpoint": f"api/invoices/{reservation_id}/pdf", "error": str(e)})
+
                 # Test payment registration
                 payment_data = {
                     "invoice_id": invoice['id'],
                     "amount": 50000,
-                    "method": "efectivo"
+                    "method": "efectivo",
+                    "notes": "Test payment"
                 }
                 
                 self.run_test(
@@ -327,6 +458,24 @@ class HotelAPITester:
                     data=payment_data,
                     token=self.admin_token,
                     description="Register a payment"
+                )
+
+                # Test invoice discount
+                discount_data = {
+                    "reservation_id": reservation_id,
+                    "subtotal": invoice.get('subtotal', 0),
+                    "tax_rate": invoice.get('tax_rate', 19),
+                    "discount": 25000
+                }
+
+                self.run_test(
+                    "Apply Invoice Discount",
+                    "PUT", 
+                    f"api/invoices/{invoice['id']}",
+                    200,
+                    data=discount_data,
+                    token=self.admin_token,
+                    description="Apply discount to invoice"
                 )
 
     def print_summary(self):
