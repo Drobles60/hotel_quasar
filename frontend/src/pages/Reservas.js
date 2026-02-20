@@ -9,8 +9,8 @@ import { Badge } from '../components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { Plus, Search, Edit2, Trash2, CheckCircle, XCircle, LogIn, LogOut, Receipt, Eye } from 'lucide-react';
+import { Separator } from '../components/ui/separator';
+import { Plus, Search, Trash2, CheckCircle, XCircle, LogIn, LogOut, Receipt, ArrowRight, ArrowLeft, User, BedDouble, ClipboardCheck } from 'lucide-react';
 import { toast } from 'sonner';
 
 const statusMap = {
@@ -31,13 +31,17 @@ export default function Reservas() {
   const [roomTypes, setRoomTypes] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [dialog, setDialog] = useState(null);
-  const [statusDialog, setStatusDialog] = useState(null);
   const [form, setForm] = useState({
     guest_name: '', guest_email: '', guest_phone: '', guest_document_type: 'CC', guest_document_number: '',
     room_type_id: '', room_id: '', check_in: '', check_out: '', notes: '', total_price: 0,
   });
-  const [newStatus, setNewStatus] = useState('');
-  const [assignRoom, setAssignRoom] = useState('');
+
+  // Wizard state
+  const [wizardDialog, setWizardDialog] = useState(null);
+  const [wizardStep, setWizardStep] = useState(1);
+  const [wizardAction, setWizardAction] = useState(''); // 'confirm', 'checkin', 'checkout', 'cancel'
+  const [wizardRoom, setWizardRoom] = useState('');
+  const [wizardGuest, setWizardGuest] = useState({});
 
   const fetchReservations = () => {
     setLoading(true);
@@ -49,10 +53,14 @@ export default function Reservas() {
     }).catch(() => setLoading(false));
   };
 
+  const fetchRooms = () => {
+    api.get('/rooms?status=disponible&limit=200').then(r => setRooms(r.data.items || [])).catch(() => {});
+  };
+
   useEffect(() => {
     fetchReservations();
     api.get('/room-types').then(r => setRoomTypes(r.data)).catch(() => {});
-    api.get('/rooms?status=disponible').then(r => setRooms(r.data.items || [])).catch(() => {});
+    fetchRooms();
   }, []);
 
   const openCreate = () => {
@@ -63,27 +71,88 @@ export default function Reservas() {
   const handleSave = async () => {
     if (!form.guest_name || !form.room_type_id || !form.check_in || !form.check_out) { toast.error('Complete los campos obligatorios'); return; }
     try {
-      if (dialog === 'create') { await api.post('/reservations', form); toast.success('Reserva creada'); }
-      else { await api.put(`/reservations/${dialog}`, form); toast.success('Reserva actualizada'); }
+      await api.post('/reservations', form);
+      toast.success('Reserva creada exitosamente');
       setDialog(null); fetchReservations();
     } catch (err) { toast.error(err.response?.data?.detail || 'Error'); }
   };
 
-  const openStatusDialog = (res, status) => { setStatusDialog(res); setNewStatus(status); setAssignRoom(''); };
+  // Open wizard for status changes
+  const openWizard = (res, action) => {
+    setWizardDialog(res);
+    setWizardAction(action);
+    setWizardStep(1);
+    setWizardRoom(res.room_id || '');
+    setWizardGuest({
+      guest_name: res.guest_name || '',
+      guest_email: res.guest_email || '',
+      guest_phone: res.guest_phone || '',
+      guest_document_type: res.guest_document_type || 'CC',
+      guest_document_number: res.guest_document_number || '',
+    });
+  };
 
-  const handleStatusChange = async () => {
+  const handleWizardComplete = async () => {
+    const statusMapping = {
+      confirm: 'confirmada',
+      checkin: 'en_curso',
+      checkout: 'finalizada',
+      cancel: 'cancelada',
+    };
+    const newStatus = statusMapping[wizardAction];
+
     try {
-      await api.put(`/reservations/${statusDialog.id}/status`, { status: newStatus, room_id: assignRoom });
-      toast.success(`Estado actualizado a: ${statusMap[newStatus]?.label || newStatus}`);
-      setStatusDialog(null); fetchReservations();
-      api.get('/rooms?status=disponible').then(r => setRooms(r.data.items || [])).catch(() => {});
-    } catch (err) { toast.error(err.response?.data?.detail || 'Error'); }
+      // If confirming, update guest data first
+      if (wizardAction === 'confirm' || wizardAction === 'checkin') {
+        await api.put(`/reservations/${wizardDialog.id}`, {
+          ...wizardGuest,
+          room_type_id: wizardDialog.room_type_id,
+          check_in: wizardDialog.check_in,
+          check_out: wizardDialog.check_out,
+          room_id: wizardRoom || wizardDialog.room_id || '',
+          notes: wizardDialog.notes || '',
+          total_price: wizardDialog.total_price || 0,
+        });
+      }
+
+      await api.put(`/reservations/${wizardDialog.id}/status`, {
+        status: newStatus,
+        room_id: wizardRoom || '',
+      });
+
+      toast.success(
+        wizardAction === 'confirm' ? 'Reserva confirmada' :
+        wizardAction === 'checkin' ? 'Check-in registrado exitosamente' :
+        wizardAction === 'checkout' ? 'Check-out registrado' :
+        'Reserva cancelada'
+      );
+      setWizardDialog(null);
+      fetchReservations();
+      fetchRooms();
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Error al actualizar');
+    }
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm('¿Eliminar esta reserva?')) return;
-    try { await api.delete(`/reservations/${id}`); toast.success('Eliminada'); fetchReservations(); } catch { toast.error('Error'); }
+    try { await api.delete(`/reservations/${id}`); toast.success('Eliminada'); fetchReservations(); fetchRooms(); } catch { toast.error('Error'); }
   };
+
+  // Wizard step titles
+  const wizardTitles = {
+    confirm: ['Datos del Huésped', 'Asignar Habitación', 'Confirmar'],
+    checkin: ['Verificar Datos', 'Verificar Habitación', 'Registrar Check-in'],
+    checkout: ['Resumen de Estadía', 'Confirmar Check-out'],
+    cancel: ['Confirmar Cancelación'],
+  };
+
+  const getMaxSteps = () => (wizardTitles[wizardAction] || []).length;
+
+  // Filtered rooms for room assignment
+  const availableRooms = rooms.filter(r =>
+    !wizardDialog?.room_type_id || r.room_type_id === wizardDialog.room_type_id
+  );
 
   return (
     <div className="space-y-6" data-testid="reservas-page">
@@ -151,21 +220,29 @@ export default function Reservas() {
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-0.5 flex-wrap">
                       {r.status === 'pendiente' && (
-                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Confirmar" onClick={() => openStatusDialog(r, 'confirmada')} data-testid={`confirm-res-${r.id}`}><CheckCircle className="h-3.5 w-3.5 text-blue-600" /></Button>
+                        <Button variant="ghost" size="sm" className="h-8 gap-1 text-blue-600" title="Confirmar" onClick={() => openWizard(r, 'confirm')} data-testid={`confirm-res-${r.id}`}>
+                          <CheckCircle className="h-3.5 w-3.5" /> Confirmar
+                        </Button>
                       )}
                       {r.status === 'confirmada' && (
-                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Check-in" onClick={() => openStatusDialog(r, 'en_curso')} data-testid={`checkin-res-${r.id}`}><LogIn className="h-3.5 w-3.5 text-emerald-600" /></Button>
+                        <Button variant="ghost" size="sm" className="h-8 gap-1 text-emerald-600" title="Check-in" onClick={() => openWizard(r, 'checkin')} data-testid={`checkin-res-${r.id}`}>
+                          <LogIn className="h-3.5 w-3.5" /> Check-in
+                        </Button>
                       )}
                       {r.status === 'en_curso' && (
-                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Check-out" onClick={() => openStatusDialog(r, 'finalizada')} data-testid={`checkout-res-${r.id}`}><LogOut className="h-3.5 w-3.5 text-slate-600" /></Button>
+                        <Button variant="ghost" size="sm" className="h-8 gap-1 text-slate-600" title="Check-out" onClick={() => openWizard(r, 'checkout')} data-testid={`checkout-res-${r.id}`}>
+                          <LogOut className="h-3.5 w-3.5" /> Check-out
+                        </Button>
                       )}
                       {['pendiente', 'confirmada'].includes(r.status) && (
-                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Cancelar" onClick={() => openStatusDialog(r, 'cancelada')} data-testid={`cancel-res-${r.id}`}><XCircle className="h-3.5 w-3.5 text-red-600" /></Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Cancelar" onClick={() => openWizard(r, 'cancel')} data-testid={`cancel-res-${r.id}`}>
+                          <XCircle className="h-3.5 w-3.5 text-red-600" />
+                        </Button>
                       )}
                       <Link to={`/facturacion/${r.id}`}>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Factura" data-testid={`invoice-res-${r.id}`}><Receipt className="h-3.5 w-3.5" /></Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Factura" data-testid={`invoice-res-${r.id}`}><Receipt className="h-3.5 w-3.5" /></Button>
                       </Link>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(r.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(r.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -175,7 +252,7 @@ export default function Reservas() {
         </div>
       </Card>
 
-      {/* Create dialog */}
+      {/* Create Reservation Dialog */}
       <Dialog open={dialog === 'create'} onOpenChange={(o) => !o && setDialog(null)}>
         <DialogContent className="max-w-lg" data-testid="reservation-dialog">
           <DialogHeader><DialogTitle className="font-heading text-xl">Nueva Reserva</DialogTitle></DialogHeader>
@@ -208,40 +285,221 @@ export default function Reservas() {
         </DialogContent>
       </Dialog>
 
-      {/* Status change dialog */}
-      <Dialog open={!!statusDialog} onOpenChange={(o) => !o && setStatusDialog(null)}>
-        <DialogContent data-testid="status-dialog">
+      {/* Wizard Dialog */}
+      <Dialog open={!!wizardDialog} onOpenChange={(o) => !o && setWizardDialog(null)}>
+        <DialogContent className="max-w-lg" data-testid="wizard-dialog">
           <DialogHeader>
             <DialogTitle className="font-heading text-xl">
-              {newStatus === 'confirmada' && 'Confirmar Reserva'}
-              {newStatus === 'en_curso' && 'Registrar Check-in'}
-              {newStatus === 'finalizada' && 'Registrar Check-out'}
-              {newStatus === 'cancelada' && 'Cancelar Reserva'}
+              {wizardAction === 'confirm' && 'Confirmar Reserva'}
+              {wizardAction === 'checkin' && 'Registrar Check-in'}
+              {wizardAction === 'checkout' && 'Registrar Check-out'}
+              {wizardAction === 'cancel' && 'Cancelar Reserva'}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">Huésped: <strong>{statusDialog?.guest_name}</strong></p>
-            {newStatus === 'confirmada' && (
+
+          {/* Step indicator */}
+          {getMaxSteps() > 1 && (
+            <div className="flex items-center justify-center gap-2 py-2">
+              {wizardTitles[wizardAction]?.map((title, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                    idx + 1 === wizardStep ? 'bg-primary text-white' :
+                    idx + 1 < wizardStep ? 'bg-emerald-500 text-white' :
+                    'bg-muted text-muted-foreground'
+                  }`}>
+                    {idx + 1 < wizardStep ? '✓' : idx + 1}
+                  </div>
+                  <span className={`text-xs hidden sm:block ${idx + 1 === wizardStep ? 'font-semibold' : 'text-muted-foreground'}`}>{title}</span>
+                  {idx < getMaxSteps() - 1 && <div className="w-8 h-0.5 bg-muted" />}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <Separator />
+
+          {/* CONFIRM flow */}
+          {wizardAction === 'confirm' && wizardStep === 1 && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="flex items-center gap-3 mb-2"><User className="h-5 w-5 text-primary" /><span className="font-semibold">Datos del Huésped</span></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label>Nombre *</Label><Input value={wizardGuest.guest_name} onChange={(e) => setWizardGuest({...wizardGuest, guest_name: e.target.value})} data-testid="wizard-guest-name" /></div>
+                <div><Label>Email</Label><Input value={wizardGuest.guest_email} onChange={(e) => setWizardGuest({...wizardGuest, guest_email: e.target.value})} /></div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label>Teléfono</Label><Input value={wizardGuest.guest_phone} onChange={(e) => setWizardGuest({...wizardGuest, guest_phone: e.target.value})} /></div>
+                <div className="grid grid-cols-3 gap-1">
+                  <div className="col-span-1">
+                    <Label>Doc.</Label>
+                    <Select value={wizardGuest.guest_document_type} onValueChange={(v) => setWizardGuest({...wizardGuest, guest_document_type: v})}>
+                      <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="CC">CC</SelectItem>
+                        <SelectItem value="CE">CE</SelectItem>
+                        <SelectItem value="PP">PP</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="col-span-2"><Label>Número</Label><Input value={wizardGuest.guest_document_number} onChange={(e) => setWizardGuest({...wizardGuest, guest_document_number: e.target.value})} /></div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {wizardAction === 'confirm' && wizardStep === 2 && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="flex items-center gap-3 mb-2"><BedDouble className="h-5 w-5 text-primary" /><span className="font-semibold">Asignar Habitación</span></div>
+              <div className="bg-muted/50 rounded-lg p-3 text-sm">
+                <p>Tipo: <strong>{wizardDialog?.room_type_name}</strong></p>
+                <p>Fechas: <strong>{wizardDialog?.check_in}</strong> al <strong>{wizardDialog?.check_out}</strong></p>
+              </div>
               <div>
-                <Label>Asignar Habitación</Label>
-                <Select value={assignRoom} onValueChange={setAssignRoom}>
-                  <SelectTrigger data-testid="assign-room-select"><SelectValue placeholder="Seleccionar habitación" /></SelectTrigger>
+                <Label>Seleccionar Habitación Disponible</Label>
+                <Select value={wizardRoom} onValueChange={setWizardRoom}>
+                  <SelectTrigger data-testid="wizard-room-select"><SelectValue placeholder="Seleccionar habitación" /></SelectTrigger>
                   <SelectContent>
-                    {rooms.filter(r => !statusDialog?.room_type_id || r.room_type_id === statusDialog.room_type_id).map(r => (
-                      <SelectItem key={r.id} value={r.id}>Hab. {r.number} (Piso {r.floor})</SelectItem>
-                    ))}
-                    {rooms.filter(r => !statusDialog?.room_type_id || r.room_type_id === statusDialog.room_type_id).length === 0 && (
+                    {availableRooms.length === 0 ? (
                       <SelectItem value="none" disabled>Sin habitaciones disponibles</SelectItem>
-                    )}
+                    ) : availableRooms.map(r => (
+                      <SelectItem key={r.id} value={r.id}>
+                        Hab. {r.number} - Piso {r.floor} (Cap. {r.capacity})
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+          )}
+
+          {wizardAction === 'confirm' && wizardStep === 3 && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="flex items-center gap-3 mb-2"><ClipboardCheck className="h-5 w-5 text-emerald-600" /><span className="font-semibold">Resumen de Confirmación</span></div>
+              <div className="bg-emerald-50 rounded-xl p-4 space-y-2 text-sm">
+                <div className="flex justify-between"><span className="text-muted-foreground">Huésped</span><span className="font-semibold">{wizardGuest.guest_name}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Documento</span><span>{wizardGuest.guest_document_type} {wizardGuest.guest_document_number}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Tipo</span><span>{wizardDialog?.room_type_name}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Habitación</span><span className="font-semibold">{availableRooms.find(r => r.id === wizardRoom)?.number || 'Sin asignar'}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Check-in</span><span>{wizardDialog?.check_in}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Check-out</span><span>{wizardDialog?.check_out}</span></div>
+                <Separator />
+                <div className="flex justify-between font-bold text-base"><span>Total</span><span className="text-primary">{formatCOP(wizardDialog?.total_price)}</span></div>
+              </div>
+            </div>
+          )}
+
+          {/* CHECKIN flow */}
+          {wizardAction === 'checkin' && wizardStep === 1 && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="flex items-center gap-3 mb-2"><User className="h-5 w-5 text-primary" /><span className="font-semibold">Verificar Datos del Huésped</span></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label>Nombre</Label><Input value={wizardGuest.guest_name} onChange={(e) => setWizardGuest({...wizardGuest, guest_name: e.target.value})} /></div>
+                <div><Label>Email</Label><Input value={wizardGuest.guest_email} onChange={(e) => setWizardGuest({...wizardGuest, guest_email: e.target.value})} /></div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label>Teléfono</Label><Input value={wizardGuest.guest_phone} onChange={(e) => setWizardGuest({...wizardGuest, guest_phone: e.target.value})} /></div>
+                <div><Label>Documento</Label><Input value={wizardGuest.guest_document_number} onChange={(e) => setWizardGuest({...wizardGuest, guest_document_number: e.target.value})} /></div>
+              </div>
+            </div>
+          )}
+
+          {wizardAction === 'checkin' && wizardStep === 2 && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="flex items-center gap-3 mb-2"><BedDouble className="h-5 w-5 text-primary" /><span className="font-semibold">Habitación Asignada</span></div>
+              <div className="bg-blue-50 rounded-xl p-4 space-y-2 text-sm">
+                <div className="flex justify-between"><span className="text-muted-foreground">Habitación</span><span className="font-bold text-xl">{wizardDialog?.room_number}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Tipo</span><span>{wizardDialog?.room_type_name}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Check-in</span><span>{wizardDialog?.check_in}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Check-out</span><span>{wizardDialog?.check_out}</span></div>
+              </div>
+              {!wizardDialog?.room_id && (
+                <div>
+                  <Label>Asignar Habitación (no asignada aún)</Label>
+                  <Select value={wizardRoom} onValueChange={setWizardRoom}>
+                    <SelectTrigger><SelectValue placeholder="Seleccionar" /></SelectTrigger>
+                    <SelectContent>
+                      {availableRooms.map(r => <SelectItem key={r.id} value={r.id}>Hab. {r.number} - Piso {r.floor}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+          )}
+
+          {wizardAction === 'checkin' && wizardStep === 3 && (
+            <div className="space-y-4 animate-fade-in text-center">
+              <div className="h-20 w-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
+                <LogIn className="h-10 w-10 text-emerald-600" />
+              </div>
+              <h3 className="font-heading text-2xl font-bold">Listo para Check-in</h3>
+              <p className="text-muted-foreground">
+                <strong>{wizardGuest.guest_name}</strong> será registrado en la habitación <strong>{wizardDialog?.room_number || availableRooms.find(r => r.id === wizardRoom)?.number}</strong>
+              </p>
+            </div>
+          )}
+
+          {/* CHECKOUT flow */}
+          {wizardAction === 'checkout' && wizardStep === 1 && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="bg-slate-50 rounded-xl p-4 space-y-2 text-sm">
+                <div className="flex justify-between"><span className="text-muted-foreground">Huésped</span><span className="font-semibold">{wizardDialog?.guest_name}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Habitación</span><span className="font-bold">{wizardDialog?.room_number}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Estadía</span><span>{wizardDialog?.check_in} al {wizardDialog?.check_out}</span></div>
+                <Separator />
+                <div className="flex justify-between font-bold text-base"><span>Total Reserva</span><span>{formatCOP(wizardDialog?.total_price)}</span></div>
+              </div>
+              <p className="text-sm text-muted-foreground">La habitación será liberada y marcada como disponible.</p>
+              <Link to={`/facturacion/${wizardDialog?.id}`} className="block">
+                <Button variant="outline" className="w-full rounded-full gap-2" data-testid="go-to-invoice-btn">
+                  <Receipt className="h-4 w-4" /> Ver Factura y Pagos antes de Check-out
+                </Button>
+              </Link>
+            </div>
+          )}
+
+          {wizardAction === 'checkout' && wizardStep === 2 && (
+            <div className="space-y-4 animate-fade-in text-center">
+              <div className="h-20 w-20 rounded-full bg-slate-100 flex items-center justify-center mx-auto">
+                <LogOut className="h-10 w-10 text-slate-600" />
+              </div>
+              <h3 className="font-heading text-2xl font-bold">Confirmar Check-out</h3>
+              <p className="text-muted-foreground">Se registrará la salida de <strong>{wizardDialog?.guest_name}</strong></p>
+            </div>
+          )}
+
+          {/* CANCEL flow */}
+          {wizardAction === 'cancel' && (
+            <div className="space-y-4 animate-fade-in text-center">
+              <div className="h-20 w-20 rounded-full bg-red-100 flex items-center justify-center mx-auto">
+                <XCircle className="h-10 w-10 text-red-600" />
+              </div>
+              <h3 className="font-heading text-2xl font-bold">Cancelar Reserva</h3>
+              <p className="text-muted-foreground">¿Está seguro de cancelar la reserva de <strong>{wizardDialog?.guest_name}</strong>?</p>
+              <p className="text-xs text-muted-foreground">La habitación asignada será liberada (si aplica).</p>
+            </div>
+          )}
+
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            {wizardStep > 1 && getMaxSteps() > 1 && (
+              <Button variant="ghost" onClick={() => setWizardStep(s => s - 1)} className="rounded-full gap-1" data-testid="wizard-back-btn">
+                <ArrowLeft className="h-4 w-4" /> Atrás
+              </Button>
             )}
-            {newStatus === 'cancelada' && <p className="text-sm text-destructive">Esta acción liberará la habitación asignada (si aplica).</p>}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setStatusDialog(null)} className="rounded-full">Cancelar</Button>
-            <Button onClick={handleStatusChange} className="rounded-full" data-testid="confirm-status-btn">Confirmar</Button>
+            <div className="flex-1" />
+            <Button variant="outline" onClick={() => setWizardDialog(null)} className="rounded-full">Cancelar</Button>
+            {wizardStep < getMaxSteps() ? (
+              <Button onClick={() => setWizardStep(s => s + 1)} className="rounded-full gap-1" data-testid="wizard-next-btn">
+                Siguiente <ArrowRight className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Button onClick={handleWizardComplete}
+                className={`rounded-full ${wizardAction === 'cancel' ? 'bg-destructive hover:bg-destructive/90' : ''}`}
+                data-testid="wizard-confirm-btn">
+                {wizardAction === 'confirm' && 'Confirmar Reserva'}
+                {wizardAction === 'checkin' && 'Registrar Check-in'}
+                {wizardAction === 'checkout' && 'Registrar Check-out'}
+                {wizardAction === 'cancel' && 'Sí, Cancelar'}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
