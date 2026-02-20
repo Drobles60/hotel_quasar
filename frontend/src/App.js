@@ -1,53 +1,55 @@
-import { useEffect } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./contexts/AuthContext";
+import { AdminLayout } from "./components/AdminLayout";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { Toaster } from "./components/ui/sonner";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import Catalogo from "./pages/Catalogo";
+import Habitaciones from "./pages/Habitaciones";
+import HabitacionDetalle from "./pages/HabitacionDetalle";
+import TiposHabitacion from "./pages/TiposHabitacion";
+import AmenitiesPage from "./pages/AmenitiesPage";
+import Tarifas from "./pages/Tarifas";
+import Temporadas from "./pages/Temporadas";
+import OverridesFecha from "./pages/OverridesFecha";
+import Reservas from "./pages/Reservas";
+import Facturacion from "./pages/Facturacion";
+import Configuracion from "./pages/Configuracion";
 
 function App() {
   return (
-    <div className="App">
+    <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
+          {/* Public */}
+          <Route path="/" element={<Navigate to="/catalogo" replace />} />
+          <Route path="/catalogo" element={<Catalogo />} />
+          <Route path="/login" element={<Login />} />
+
+          {/* Admin / Reception */}
+          <Route path="/" element={
+            <ProtectedRoute roles={["admin", "reception"]}>
+              <AdminLayout />
+            </ProtectedRoute>
+          }>
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="habitaciones" element={<Habitaciones />} />
+            <Route path="habitaciones/:id" element={<HabitacionDetalle />} />
+            <Route path="tipos-habitacion" element={<TiposHabitacion />} />
+            <Route path="amenities" element={<AmenitiesPage />} />
+            <Route path="tarifas" element={<Tarifas />} />
+            <Route path="temporadas" element={<Temporadas />} />
+            <Route path="overrides-fecha" element={<OverridesFecha />} />
+            <Route path="reservas" element={<Reservas />} />
+            <Route path="facturacion/:reservaId" element={<Facturacion />} />
+            <Route path="configuracion" element={<Configuracion />} />
           </Route>
         </Routes>
       </BrowserRouter>
-    </div>
+      <Toaster position="top-right" richColors />
+    </AuthProvider>
   );
 }
 
