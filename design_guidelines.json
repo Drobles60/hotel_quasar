@@ -1,0 +1,157 @@
+{
+  "brand_identity": {
+    "name": "Casa Alma",
+    "tagline": "El Alma de la Hospitalidad Colombiana",
+    "description": "A boutique sanctuary blending modern luxury with Colombian warmth. Natural materials, abundant light, and a connection to the local landscape define our aesthetic.",
+    "tone": "Warm, Professional, Serene, Authentic",
+    "archetype": "Organic & Earthy"
+  },
+  "typography": {
+    "font_family_heading": "Playfair Display, serif",
+    "font_family_body": "DM Sans, sans-serif",
+    "font_family_code": "JetBrains Mono, monospace",
+    "scale": {
+      "h1": "text-5xl md:text-7xl font-bold tracking-tight leading-tight",
+      "h2": "text-4xl md:text-5xl font-semibold tracking-tight",
+      "h3": "text-3xl md:text-4xl font-medium",
+      "h4": "text-2xl font-medium tracking-wide",
+      "body_lg": "text-lg leading-relaxed text-muted-foreground",
+      "body": "text-base leading-relaxed text-foreground",
+      "small": "text-sm font-medium tracking-wide uppercase text-muted-foreground"
+    },
+    "imports": [
+      "@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');"
+    ]
+  },
+  "colors": {
+    "palette": {
+      "primary": "#C05621",
+      "primary_foreground": "#FFFFFF",
+      "secondary": "#4F772D",
+      "secondary_foreground": "#FFFFFF",
+      "accent": "#E6FFFA",
+      "accent_foreground": "#2C7A7B",
+      "background": "#FDFCF6",
+      "foreground": "#1A202C",
+      "card": "#FFFFFF",
+      "card_foreground": "#1A202C",
+      "muted": "#F3F4F6",
+      "muted_foreground": "#64748B",
+      "border": "#E2E8F0",
+      "input": "#F1F5F9",
+      "ring": "#C05621"
+    },
+    "gradients": {
+      "hero_overlay": "linear-gradient(to bottom, rgba(0,0,0,0.2), rgba(0,0,0,0.6))",
+      "soft_warm": "linear-gradient(135deg, #FDFCF6 0%, #FFF5F5 100%)"
+    },
+    "functional": {
+      "success": "#38A169",
+      "warning": "#DD6B20",
+      "error": "#E53E3E",
+      "info": "#3182CE"
+    }
+  },
+  "layout": {
+    "spacing": {
+      "container_padding": "px-4 md:px-8 lg:px-12",
+      "section_gap": "gap-12 md:gap-24",
+      "card_padding": "p-6 md:p-8"
+    },
+    "grid_strategies": {
+      "public_catalog": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8",
+      "dashboard_widgets": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6",
+      "bento_grid": "grid grid-cols-1 md:grid-cols-8 lg:grid-cols-12 gap-4 md:gap-8"
+    },
+    "border_radius": {
+      "default": "rounded-lg",
+      "card": "rounded-xl",
+      "button": "rounded-full"
+    }
+  },
+  "components": {
+    "button": {
+      "base": "inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+      "primary": "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md hover:shadow-lg transition-all duration-300 rounded-full px-8 py-3",
+      "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/80 rounded-full px-6 py-2",
+      "outline": "border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-full px-6 py-2"
+    },
+    "card": {
+      "base": "rounded-xl border bg-card text-card-foreground shadow-sm hover:shadow-md transition-shadow duration-300",
+      "bento": "rounded-2xl border-none bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden hover:scale-[1.01] transition-transform duration-300"
+    },
+    "input": {
+      "base": "flex h-12 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 bg-white/50 backdrop-blur-sm"
+    }
+  },
+  "visual_enhancers": {
+    "shadows": {
+      "soft": "shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)]",
+      "float": "shadow-[0_20px_40px_-4px_rgba(0,0,0,0.1)]"
+    },
+    "textures": {
+      "grain": "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E\")"
+    }
+  },
+  "image_urls": {
+    "hero_slider": [
+      {
+        "url": "https://images.unsplash.com/photo-1683636799861-4372af89d47b?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Casa Alma Poolside Oasis",
+        "category": "hero"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1650171036699-bca84b7d0310?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Tropical Gardens",
+        "category": "hero"
+      }
+    ],
+    "rooms": [
+      {
+        "url": "https://images.pexels.com/photos/13722872/pexels-photo-13722872.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "alt": "Suite de Lujo",
+        "category": "room_suite"
+      },
+      {
+        "url": "https://images.pexels.com/photos/32418082/pexels-photo-32418082.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "alt": "Habitación Standard",
+        "category": "room_standard"
+      }
+    ],
+    "amenities": [
+      {
+        "url": "https://images.pexels.com/photos/32978233/pexels-photo-32978233.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "alt": "Lobby y Recepción",
+        "category": "amenity_lobby"
+      },
+      {
+        "url": "https://images.pexels.com/photos/7820689/pexels-photo-7820689.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "alt": "Servicio de Concierge",
+        "category": "amenity_service"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1614568112072-770f89361490?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Piscina Tropical",
+        "category": "amenity_pool"
+      }
+    ]
+  },
+  "instructions_to_main_agent": {
+    "theme_setup": "Update tailwind.config.js with the provided colors (Terracotta, Sage) and fonts (Playfair Display, DM Sans). Ensure the background color is the warm off-white (#FDFCF6), not pure white.",
+    "public_pages": "Use the 'Playfair Display' font for all headings to establish the luxury brand. Use large, immersive images from the 'hero_slider' list. Implement a sticky booking bar at the bottom or top on scroll.",
+    "admin_dashboard": "Use 'DM Sans' for the admin interface for maximum legibility. Use the 'Sage Green' as the primary action color for admin tasks to differentiate from the public 'Terracotta' brand color. Implement a sidebar layout.",
+    "language": "ALL TEXT MUST BE IN SPANISH (Colombia). Use 'COP' for currency formatting (e.g., $ 250.000 COP).",
+    "motion": "Use framer-motion for page transitions. Fade in content sections as they scroll into view (viewport margin -100px).",
+    "accessibility": "Ensure all text on top of images has a dark scrim/gradient or is sufficiently bold/contrasted.",
+    "icons": "Use 'lucide-react' for all icons. Stroke width 1.5px for elegant feel."
+  },
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Do not use gradients for backgrounds unless specified in design_guidelines.json",
+    "Avoid generic centered layouts; use asymmetry where possible in the public catalog.",
+    "Use 2-3x more spacing (p-8, p-12) than typical designs.",
+    "Every interaction needs micro-animations (hover, focus, active).",
+    "Use 'sonner' for all toast notifications.",
+    "Components MUST use named exports.",
+    "All interactive elements MUST include data-testid attributes."
+  ]
+}
