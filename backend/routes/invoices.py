@@ -63,7 +63,7 @@ async def update_invoice(id: str, data: InvoiceInput, user=Depends(get_current_u
     return updated
 
 
-@router.post("/payments")
+@router.post("/payments", status_code=201)
 async def create_payment(data: PaymentInput, user=Depends(get_current_user)):
     invoice = await db.invoices.find_one({"id": data.invoice_id}, {"_id": 0})
     if not invoice:
