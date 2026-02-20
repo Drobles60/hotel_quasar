@@ -62,9 +62,18 @@ Sistema completo de gestión hotelera para un solo hotel en Colombia. Incluye in
 - Responsive sidebar admin layout
 
 ## Testing Results
-- Backend: 88.9% → 100% (HTTP status codes fixed)
+- Backend: 100% (all tests passed)
 - Frontend: 100%
 - Integration: 100%
+
+### Iteration 2 (Feb 2026) - UX Improvements
+- Check-in wizard flow (3 steps: Guest data → Room → Confirm)
+- POS-style invoicing with itemized charges
+- Service charges system (minibar, restaurant, laundry, room service)
+- Quick payment buttons (Total, 50%, 25%, custom)
+- Discount support (5%, 10%, 15% or custom amount)
+- PDF export for invoices
+- Split payment across multiple methods (efectivo, tarjeta, transferencia, Nequi, Daviplata)
 
 ## Prioritized Backlog
 
