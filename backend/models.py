@@ -108,6 +108,14 @@ class PaymentInput(BaseModel):
     notes: str = ""
 
 
+class ServiceChargeInput(BaseModel):
+    reservation_id: str
+    description: str
+    category: str = "servicio"
+    quantity: int = 1
+    unit_price: float
+
+
 class SettingsInput(BaseModel):
     hotel_name: str = "Casa Alma"
     tax_rate: float = 19.0
