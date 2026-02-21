@@ -8,7 +8,7 @@ import { Separator } from './ui/separator';
 import {
   LayoutDashboard, BedDouble, Building2, Sparkles, DollarSign,
   CalendarRange, CalendarClock, BookOpen, Receipt, Settings,
-  Menu, LogOut, ChevronRight, Hotel
+  Menu, LogOut, ChevronRight, Hotel, Package
 } from 'lucide-react';
 
 const navGroups = [
