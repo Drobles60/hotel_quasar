@@ -31,6 +31,21 @@ async def _build_invoice(reservation_id: str):
     ).to_list(200)
     services_subtotal = sum(sc.get("total", sc["quantity"] * sc["unit_price"]) for sc in service_charges)
 
+    # Get consumptions for the room
+    room_doc = await db.rooms.find_one({"id": reservation.get("room_id", "")}, {"_id": 0})
+    consumptions = []
+    consumptions_subtotal = 0
+    if room_doc:
+        consumptions = await db.consumptions.find(
+            {"room_id": room_doc["id"]}, {"_id": 0}
+        ).to_list(500)
+        consumptions_subtotal = sum(c.get("total", 0) for c in consumptions)
+    else:
+        consumptions = await db.consumptions.find(
+            {"reservation_id": reservation_id}, {"_id": 0}
+        ).to_list(500)
+        consumptions_subtotal = sum(c.get("total", 0) for c in consumptions)
+
     # Build line items
     line_items = []
 
