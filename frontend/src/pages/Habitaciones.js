@@ -214,8 +214,8 @@ export default function Habitaciones() {
         </div>
       )}
 
-      {/* Room Drawer */}
-      <RoomDrawer room={selectedRoom} open={drawerOpen} onClose={closeDrawer} onRoomUpdate={handleRoomUpdate} />
+      {/* Room Modal */}
+      <RoomModal room={selectedRoom} open={drawerOpen} onClose={closeModal} onRoomUpdate={handleRoomUpdate} />
 
       {/* Create Room Dialog */}
       <Dialog open={createDialog} onOpenChange={setCreateDialog}>
