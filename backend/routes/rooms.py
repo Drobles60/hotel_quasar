@@ -47,9 +47,15 @@ async def list_rooms(
             room["current_reservation"] = {
                 "id": active_res["id"],
                 "guest_name": active_res.get("guest_name", ""),
+                "guest_email": active_res.get("guest_email", ""),
+                "guest_phone": active_res.get("guest_phone", ""),
+                "guest_document_type": active_res.get("guest_document_type", "CC"),
+                "guest_document_number": active_res.get("guest_document_number", ""),
                 "check_in": active_res.get("check_in", ""),
                 "check_out": active_res.get("check_out", ""),
                 "status": active_res.get("status", ""),
+                "notes": active_res.get("notes", ""),
+                "total_price": active_res.get("total_price", 0),
             }
         else:
             room["current_guest"] = ""
