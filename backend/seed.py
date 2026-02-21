@@ -18,7 +18,8 @@ def seed():
     # Clear existing data
     for col in ['users', 'room_types', 'rooms', 'amenities', 'room_type_amenities',
                 'room_amenities', 'rates', 'seasons', 'date_overrides', 'reservations',
-                'invoices', 'payments', 'settings']:
+                'invoices', 'payments', 'settings', 'products', 'consumptions',
+                'housekeeping', 'service_charges', 'audit_logs', 'user_sessions']:
         db[col].delete_many({})
 
     # Admin user
