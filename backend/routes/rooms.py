@@ -37,6 +37,23 @@ async def list_rooms(
 
     for room in items:
         room["room_type"] = type_map.get(room["room_type_id"], {})
+        # Get active reservation for this room
+        active_res = await db.reservations.find_one(
+            {"room_id": room["id"], "status": {"$in": ["confirmada", "en_curso"]}},
+            {"_id": 0}
+        )
+        if active_res:
+            room["current_guest"] = active_res.get("guest_name", "")
+            room["current_reservation"] = {
+                "id": active_res["id"],
+                "guest_name": active_res.get("guest_name", ""),
+                "check_in": active_res.get("check_in", ""),
+                "check_out": active_res.get("check_out", ""),
+                "status": active_res.get("status", ""),
+            }
+        else:
+            room["current_guest"] = ""
+            room["current_reservation"] = None
 
     return {"items": items, "total": total, "page": page, "limit": limit}
 
