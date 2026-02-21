@@ -4,7 +4,7 @@ import json
 from datetime import datetime, timedelta
 
 class HotelAPITester:
-    def __init__(self, base_url="https://hotel-management-17.preview.emergentagent.com"):
+    def __init__(self, base_url="https://hoteltrack-admin.preview.emergentagent.com"):
         self.base_url = base_url
         self.admin_token = None
         self.reception_token = None
@@ -504,7 +504,7 @@ class HotelAPITester:
 def main():
     """Run all API tests"""
     print(f"🚀 Starting Casa Alma Hotel API Tests...")
-    print(f"Backend URL: https://hotel-management-17.preview.emergentagent.com")
+    print(f"Backend URL: https://hoteltrack-admin.preview.emergentagent.com")
     
     tester = HotelAPITester()
 
