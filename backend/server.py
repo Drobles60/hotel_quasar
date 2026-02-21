@@ -22,6 +22,10 @@ from routes.invoices import router as invoices_router
 from routes.settings_routes import router as settings_router
 from routes.dashboard import router as dashboard_router
 from routes.service_charges import router as service_charges_router
+from routes.products import router as products_router
+from routes.consumptions import router as consumptions_router
+from routes.housekeeping import router as housekeeping_router
+from routes.audit_routes import router as audit_router
 
 app = FastAPI(title="Casa Alma - Hotel Management API", version="1.0.0")
 
