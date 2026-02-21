@@ -50,6 +50,10 @@ app.include_router(invoices_router)
 app.include_router(settings_router)
 app.include_router(dashboard_router)
 app.include_router(service_charges_router)
+app.include_router(products_router)
+app.include_router(consumptions_router)
+app.include_router(housekeeping_router)
+app.include_router(audit_router)
 
 
 @app.get("/api")
