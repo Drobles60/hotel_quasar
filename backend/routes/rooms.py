@@ -120,9 +120,13 @@ async def update_room_status(id: str, data: RoomStatusInput, user=Depends(get_cu
     valid = ["disponible", "reservada", "ocupada", "limpieza", "mantenimiento"]
     if data.status not in valid:
         raise HTTPException(400, f"Estado inválido. Opciones: {', '.join(valid)}")
-    res = await db.rooms.update_one({"id": id}, {"$set": {"status": data.status}})
-    if res.matched_count == 0:
+    room = await db.rooms.find_one({"id": id}, {"_id": 0})
+    if not room:
         raise HTTPException(404, "Habitación no encontrada")
+    old_status = room.get("status", "")
+    await db.rooms.update_one({"id": id}, {"$set": {"status": data.status}})
+    await log_audit(user["id"], user["name"], "cambiar_estado_habitacion", "room", id,
+                    {"room": room.get("number", ""), "old_status": old_status, "new_status": data.status})
     return {"message": "Estado actualizado"}
 
 
