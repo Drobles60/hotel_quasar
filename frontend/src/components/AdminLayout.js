@@ -21,9 +21,10 @@ const navGroups = [
   {
     label: 'Habitaciones',
     items: [
-      { to: '/habitaciones', label: 'Habitaciones', icon: BedDouble },
+      { to: '/habitaciones', label: 'Tablero', icon: BedDouble },
       { to: '/tipos-habitacion', label: 'Tipos', icon: Building2 },
       { to: '/amenities', label: 'Amenities', icon: Sparkles },
+      { to: '/productos', label: 'Productos', icon: Package },
     ]
   },
   {
