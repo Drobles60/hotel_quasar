@@ -40,6 +40,7 @@ function App() {
             <Route path="habitaciones/:id" element={<HabitacionDetalle />} />
             <Route path="tipos-habitacion" element={<TiposHabitacion />} />
             <Route path="amenities" element={<AmenitiesPage />} />
+            <Route path="productos" element={<Productos />} />
             <Route path="tarifas" element={<Tarifas />} />
             <Route path="temporadas" element={<Temporadas />} />
             <Route path="overrides-fecha" element={<OverridesFecha />} />
