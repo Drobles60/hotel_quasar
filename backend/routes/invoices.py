@@ -111,6 +111,7 @@ async def _build_invoice(reservation_id: str):
             "subtotal": subtotal,
             "room_subtotal": room_subtotal,
             "services_subtotal": services_subtotal,
+            "consumptions_subtotal": consumptions_subtotal,
             "tax_rate": tax_rate,
             "tax_amount": tax_amount,
             "discount": discount,
@@ -126,6 +127,7 @@ async def _build_invoice(reservation_id: str):
             "subtotal": subtotal,
             "room_subtotal": room_subtotal,
             "services_subtotal": services_subtotal,
+            "consumptions_subtotal": consumptions_subtotal,
             "tax_amount": tax_amount,
             "total": total
         }
