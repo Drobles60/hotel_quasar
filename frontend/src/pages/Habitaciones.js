@@ -108,8 +108,8 @@ export default function Habitaciones() {
   useEffect(() => { api.get('/room-types').then(r => setRoomTypes(r.data)).catch(() => {}); }, []);
 
   const openRoom = (room) => { setSelectedRoom(room); setDrawerOpen(true); };
-  const closeDrawer = () => { setDrawerOpen(false); setTimeout(() => setSelectedRoom(null), 300); };
-  const handleRoomUpdate = () => { fetchRooms(); closeDrawer(); };
+  const closeModal = () => { setDrawerOpen(false); setTimeout(() => setSelectedRoom(null), 300); };
+  const handleRoomUpdate = () => { fetchRooms(); closeModal(); };
 
   const handleCreate = async () => {
     if (!createForm.number || !createForm.room_type_id) { toast.error('Complete los campos obligatorios'); return; }
