@@ -23,7 +23,7 @@ export default function Login() {
     try {
       await login(email, password);
       toast.success('Bienvenido a Casa Alma');
-      navigate('/dashboard');
+      navigate('/habitaciones');
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Credenciales inválidas');
     } finally {
