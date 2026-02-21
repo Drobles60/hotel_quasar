@@ -1,203 +1,242 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
 import api from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
-import { Card, CardContent } from '../components/ui/card';
+import { RoomDrawer } from '../components/RoomDrawer';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
 import { Badge } from '../components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
-import { Plus, Search, Eye, Edit2, Trash2 } from 'lucide-react';
+import { Label } from '../components/ui/label';
+import { Card, CardContent } from '../components/ui/card';
+import {
+  BedDouble, User, CheckCircle, Clock, Sparkles, Wrench, Search, Plus,
+  LayoutGrid, Layers
+} from 'lucide-react';
 import { toast } from 'sonner';
 
-const statusStyles = {
-  disponible: 'bg-emerald-100 text-emerald-700',
-  reservada: 'bg-blue-100 text-blue-700',
-  ocupada: 'bg-primary/15 text-primary',
-  limpieza: 'bg-amber-100 text-amber-700',
-  mantenimiento: 'bg-red-100 text-red-700',
+const statusConfig = {
+  disponible: { color: 'bg-emerald-500', lightBg: 'bg-emerald-50', ring: 'ring-emerald-200', text: 'text-emerald-700', dotColor: 'bg-emerald-500', label: 'Disponible', icon: CheckCircle },
+  reservada: { color: 'bg-amber-500', lightBg: 'bg-amber-50', ring: 'ring-amber-200', text: 'text-amber-700', dotColor: 'bg-amber-500', label: 'Reservada', icon: Clock },
+  ocupada: { color: 'bg-red-500', lightBg: 'bg-red-50', ring: 'ring-red-200', text: 'text-red-700', dotColor: 'bg-red-500', label: 'Ocupada', icon: User },
+  limpieza: { color: 'bg-blue-500', lightBg: 'bg-blue-50', ring: 'ring-blue-200', text: 'text-blue-700', dotColor: 'bg-blue-500', label: 'Limpieza', icon: Sparkles },
+  mantenimiento: { color: 'bg-purple-500', lightBg: 'bg-purple-50', ring: 'ring-purple-200', text: 'text-purple-700', dotColor: 'bg-purple-500', label: 'Mantenimiento', icon: Wrench },
 };
+
+function RoomCard({ room, onClick }) {
+  const sc = statusConfig[room.status] || statusConfig.disponible;
+  const StatusIcon = sc.icon;
+
+  return (
+    <div
+      onClick={() => onClick(room)}
+      className={`group relative cursor-pointer rounded-2xl border bg-card shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 overflow-hidden`}
+      data-testid={`room-card-${room.number}`}
+    >
+      {/* Color bar */}
+      <div className={`h-1.5 ${sc.color}`} />
+
+      <div className="p-4 space-y-3">
+        {/* Header */}
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`h-12 w-12 rounded-xl ${sc.lightBg} flex items-center justify-center`}>
+              <span className="text-lg font-bold ${sc.text}">{room.number}</span>
+            </div>
+            <div>
+              <p className="font-bold text-base">{room.number}</p>
+              <p className="text-xs text-muted-foreground">{room.room_type?.name || 'Sin tipo'}</p>
+            </div>
+          </div>
+          <BedDouble className="h-5 w-5 text-muted-foreground/30" strokeWidth={1.5} />
+        </div>
+
+        {/* Info */}
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span>Piso {room.floor}</span>
+          <span>Cap. {room.capacity}</span>
+        </div>
+
+        {/* Guest info */}
+        {room.current_guest && (
+          <div className="flex items-center gap-1.5 text-xs bg-muted/50 rounded-lg px-2 py-1.5">
+            <User className="h-3 w-3 text-muted-foreground" />
+            <span className="truncate font-medium">{room.current_guest}</span>
+          </div>
+        )}
+
+        {/* Status */}
+        <div className="flex items-center gap-2">
+          <div className={`h-2.5 w-2.5 rounded-full ${sc.dotColor} ${room.status === 'ocupada' ? 'animate-pulse' : ''}`} />
+          <span className={`text-xs font-semibold ${sc.text}`}>{sc.label}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Habitaciones() {
   const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const [rooms, setRooms] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('todos');
+  const [floorFilter, setFloorFilter] = useState('todos');
+  const [typeFilter, setTypeFilter] = useState('todos');
   const [roomTypes, setRoomTypes] = useState([]);
-  const [dialog, setDialog] = useState(null);
-  const [form, setForm] = useState({ number: '', floor: 1, room_type_id: '', capacity: 2, status: 'disponible', notes: '' });
+  const [selectedRoom, setSelectedRoom] = useState(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [createDialog, setCreateDialog] = useState(false);
+  const [createForm, setCreateForm] = useState({ number: '', floor: 1, room_type_id: '', capacity: 2, status: 'disponible', notes: '' });
 
-  const isAdmin = user?.role === 'admin';
-
-  const fetchRooms = () => {
+  const fetchRooms = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({ limit: '200' });
     if (search) params.set('search', search);
-    if (statusFilter) params.set('status', statusFilter);
+    if (statusFilter !== 'todos') params.set('status', statusFilter);
+    if (typeFilter !== 'todos') params.set('room_type_id', typeFilter);
     api.get(`/rooms?${params.toString()}`).then(r => {
-      setRooms(r.data.items); setTotal(r.data.total); setLoading(false);
+      let items = r.data.items;
+      if (floorFilter !== 'todos') items = items.filter(rm => rm.floor === parseInt(floorFilter));
+      setRooms(items); setTotal(r.data.total); setLoading(false);
     }).catch(() => setLoading(false));
-  };
+  }, [search, statusFilter, floorFilter, typeFilter]);
 
   useEffect(() => { fetchRooms(); api.get('/room-types').then(r => setRoomTypes(r.data)).catch(() => {}); }, []);
 
-  const openCreate = () => {
-    setForm({ number: '', floor: 1, room_type_id: roomTypes[0]?.id || '', capacity: 2, status: 'disponible', notes: '' });
-    setDialog('create');
-  };
+  const openRoom = (room) => { setSelectedRoom(room); setDrawerOpen(true); };
+  const closeDrawer = () => { setDrawerOpen(false); setTimeout(() => setSelectedRoom(null), 300); };
+  const handleRoomUpdate = () => { fetchRooms(); closeDrawer(); };
 
-  const openEdit = (room) => {
-    setForm({ number: room.number, floor: room.floor, room_type_id: room.room_type_id, capacity: room.capacity, status: room.status, notes: room.notes || '' });
-    setDialog(room.id);
-  };
-
-  const handleSave = async () => {
-    if (!form.number || !form.room_type_id) { toast.error('Complete los campos obligatorios'); return; }
+  const handleCreate = async () => {
+    if (!createForm.number || !createForm.room_type_id) { toast.error('Complete los campos obligatorios'); return; }
     try {
-      if (dialog === 'create') {
-        await api.post('/rooms', form);
-        toast.success('Habitación creada');
-      } else {
-        await api.put(`/rooms/${dialog}`, form);
-        toast.success('Habitación actualizada');
-      }
-      setDialog(null); fetchRooms();
-    } catch (err) { toast.error(err.response?.data?.detail || 'Error al guardar'); }
+      await api.post('/rooms', createForm);
+      toast.success('Habitación creada');
+      setCreateDialog(false); fetchRooms();
+    } catch (err) { toast.error(err.response?.data?.detail || 'Error'); }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('¿Eliminar esta habitación?')) return;
-    try { await api.delete(`/rooms/${id}`); toast.success('Eliminada'); fetchRooms(); }
-    catch (err) { toast.error(err.response?.data?.detail || 'Error'); }
-  };
+  // Stats
+  const stats = Object.entries(statusConfig).map(([key, cfg]) => ({
+    key, ...cfg, count: rooms.filter(r => r.status === key).length
+  }));
+  const floors = [...new Set(rooms.map(r => r.floor))].sort();
+
+  const filteredRooms = rooms;
 
   return (
-    <div className="space-y-6" data-testid="habitaciones-page">
+    <div className="space-y-6" data-testid="habitaciones-board">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-heading text-3xl md:text-4xl font-bold tracking-tight">Habitaciones</h1>
-          <p className="text-muted-foreground">{total} habitaciones registradas</p>
+          <h1 className="font-heading text-3xl md:text-4xl font-bold tracking-tight flex items-center gap-3">
+            <LayoutGrid className="h-8 w-8 text-primary" strokeWidth={1.5} />
+            Tablero de Habitaciones
+          </h1>
+          <p className="text-muted-foreground mt-1">{total} habitaciones registradas</p>
         </div>
         {isAdmin && (
-          <Button onClick={openCreate} className="rounded-full" data-testid="create-room-btn">
+          <Button onClick={() => { setCreateForm({ number: '', floor: 1, room_type_id: roomTypes[0]?.id || '', capacity: 2, status: 'disponible', notes: '' }); setCreateDialog(true); }}
+            className="rounded-full" data-testid="create-room-btn">
             <Plus className="h-4 w-4 mr-2" /> Nueva Habitación
           </Button>
         )}
       </div>
 
+      {/* Stats pills */}
+      <div className="flex flex-wrap gap-2" data-testid="status-pills">
+        <Button variant={statusFilter === 'todos' ? 'default' : 'outline'} size="sm" className="rounded-full gap-2"
+          onClick={() => { setStatusFilter('todos'); fetchRooms(); }} data-testid="filter-todos">
+          Todos <Badge variant="secondary" className="ml-1 bg-white/20">{total}</Badge>
+        </Button>
+        {stats.map(s => (
+          <Button key={s.key} variant={statusFilter === s.key ? 'default' : 'outline'} size="sm"
+            className={`rounded-full gap-2 ${statusFilter === s.key ? s.color + ' text-white border-0 hover:opacity-90' : ''}`}
+            onClick={() => { setStatusFilter(s.key); fetchRooms(); }}
+            data-testid={`filter-${s.key}`}>
+            <div className={`h-2.5 w-2.5 rounded-full ${statusFilter === s.key ? 'bg-white' : s.dotColor}`} />
+            {s.label} <Badge variant="secondary" className={`ml-0.5 ${statusFilter === s.key ? 'bg-white/20 text-white' : ''}`}>{s.count}</Badge>
+          </Button>
+        ))}
+      </div>
+
+      {/* Filters */}
       <Card>
-        <CardContent className="p-4">
+        <CardContent className="p-3">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Buscar por número..." className="pl-9" value={search}
-                onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && fetchRooms()} data-testid="search-rooms" />
+              <Input placeholder="Buscar por número..." className="pl-9 rounded-xl" value={search}
+                onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && fetchRooms()} data-testid="search-input" />
             </div>
-            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v === 'all' ? '' : v); }}>
-              <SelectTrigger className="w-full sm:w-44" data-testid="status-filter">
-                <SelectValue placeholder="Todos los estados" />
+            <Select value={floorFilter} onValueChange={(v) => { setFloorFilter(v); }}>
+              <SelectTrigger className="w-full sm:w-36 rounded-xl" data-testid="floor-filter">
+                <Layers className="h-4 w-4 mr-2 text-muted-foreground" />
+                <SelectValue placeholder="Piso" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Todos</SelectItem>
-                <SelectItem value="disponible">Disponible</SelectItem>
-                <SelectItem value="reservada">Reservada</SelectItem>
-                <SelectItem value="ocupada">Ocupada</SelectItem>
-                <SelectItem value="limpieza">Limpieza</SelectItem>
-                <SelectItem value="mantenimiento">Mantenimiento</SelectItem>
+                <SelectItem value="todos">Todos los pisos</SelectItem>
+                {floors.map(f => <SelectItem key={f} value={String(f)}>Piso {f}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={fetchRooms} className="rounded-full" data-testid="apply-filter-btn">Filtrar</Button>
+            <Select value={typeFilter} onValueChange={(v) => { setTypeFilter(v); }}>
+              <SelectTrigger className="w-full sm:w-48 rounded-xl" data-testid="type-filter">
+                <BedDouble className="h-4 w-4 mr-2 text-muted-foreground" />
+                <SelectValue placeholder="Tipo" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos los tipos</SelectItem>
+                {roomTypes.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" onClick={fetchRooms} className="rounded-xl" data-testid="apply-filters-btn">Filtrar</Button>
           </div>
         </CardContent>
       </Card>
 
-      <Card>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Número</TableHead>
-                <TableHead>Piso</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Capacidad</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-8"><div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto" /></TableCell></TableRow>
-              ) : rooms.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Sin habitaciones</TableCell></TableRow>
-              ) : rooms.map((room) => (
-                <TableRow key={room.id} data-testid={`room-row-${room.number}`}>
-                  <TableCell className="font-bold">{room.number}</TableCell>
-                  <TableCell>{room.floor}</TableCell>
-                  <TableCell>{room.room_type?.name || '—'}</TableCell>
-                  <TableCell>{room.capacity}</TableCell>
-                  <TableCell>
-                    <Badge className={`${statusStyles[room.status] || ''} border-0`}>
-                      {room.status.charAt(0).toUpperCase() + room.status.slice(1)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Link to={`/habitaciones/${room.id}`}>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`view-room-${room.number}`}><Eye className="h-4 w-4" /></Button>
-                      </Link>
-                      {isAdmin && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(room)} data-testid={`edit-room-${room.number}`}><Edit2 className="h-4 w-4" /></Button>}
-                      {isAdmin && <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(room.id)} data-testid={`delete-room-${room.number}`}><Trash2 className="h-4 w-4" /></Button>}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+      {/* Room Cards Grid */}
+      {loading ? (
+        <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>
+      ) : filteredRooms.length === 0 ? (
+        <div className="text-center py-20">
+          <BedDouble className="h-12 w-12 mx-auto text-muted-foreground/30 mb-4" />
+          <p className="text-muted-foreground">Sin habitaciones con los filtros seleccionados</p>
         </div>
-      </Card>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" data-testid="rooms-grid">
+          {filteredRooms.map(room => (
+            <RoomCard key={room.id} room={room} onClick={openRoom} />
+          ))}
+        </div>
+      )}
 
-      <Dialog open={!!dialog} onOpenChange={(o) => !o && setDialog(null)}>
-        <DialogContent data-testid="room-dialog">
-          <DialogHeader>
-            <DialogTitle className="font-heading text-xl">{dialog === 'create' ? 'Nueva Habitación' : 'Editar Habitación'}</DialogTitle>
-          </DialogHeader>
+      {/* Room Drawer */}
+      <RoomDrawer room={selectedRoom} open={drawerOpen} onClose={closeDrawer} onRoomUpdate={handleRoomUpdate} />
+
+      {/* Create Room Dialog */}
+      <Dialog open={createDialog} onOpenChange={setCreateDialog}>
+        <DialogContent data-testid="create-room-dialog">
+          <DialogHeader><DialogTitle className="font-heading text-xl">Nueva Habitación</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
-              <div><Label>Número *</Label><Input value={form.number} onChange={(e) => setForm({...form, number: e.target.value})} data-testid="room-number-input" /></div>
-              <div><Label>Piso</Label><Input type="number" value={form.floor} onChange={(e) => setForm({...form, floor: parseInt(e.target.value) || 1})} data-testid="room-floor-input" /></div>
+              <div><Label>Número *</Label><Input value={createForm.number} onChange={(e) => setCreateForm({...createForm, number: e.target.value})} data-testid="room-number-input" /></div>
+              <div><Label>Piso</Label><Input type="number" value={createForm.floor} onChange={(e) => setCreateForm({...createForm, floor: parseInt(e.target.value) || 1})} /></div>
             </div>
             <div>
-              <Label>Tipo de Habitación *</Label>
-              <Select value={form.room_type_id} onValueChange={(v) => setForm({...form, room_type_id: v})}>
-                <SelectTrigger data-testid="room-type-select"><SelectValue placeholder="Seleccionar tipo" /></SelectTrigger>
+              <Label>Tipo *</Label>
+              <Select value={createForm.room_type_id} onValueChange={(v) => setCreateForm({...createForm, room_type_id: v})}>
+                <SelectTrigger><SelectValue placeholder="Seleccionar" /></SelectTrigger>
                 <SelectContent>{roomTypes.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Capacidad</Label><Input type="number" value={form.capacity} onChange={(e) => setForm({...form, capacity: parseInt(e.target.value) || 1})} data-testid="room-capacity-input" /></div>
-              <div>
-                <Label>Estado</Label>
-                <Select value={form.status} onValueChange={(v) => setForm({...form, status: v})}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="disponible">Disponible</SelectItem>
-                    <SelectItem value="reservada">Reservada</SelectItem>
-                    <SelectItem value="ocupada">Ocupada</SelectItem>
-                    <SelectItem value="limpieza">Limpieza</SelectItem>
-                    <SelectItem value="mantenimiento">Mantenimiento</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            <div><Label>Capacidad</Label><Input type="number" value={createForm.capacity} onChange={(e) => setCreateForm({...createForm, capacity: parseInt(e.target.value) || 1})} /></div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialog(null)} className="rounded-full">Cancelar</Button>
-            <Button onClick={handleSave} className="rounded-full" data-testid="save-room-btn">Guardar</Button>
+            <Button variant="outline" onClick={() => setCreateDialog(false)} className="rounded-full">Cancelar</Button>
+            <Button onClick={handleCreate} className="rounded-full" data-testid="save-room-btn">Crear</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
