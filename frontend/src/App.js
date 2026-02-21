@@ -17,6 +17,7 @@ import OverridesFecha from "./pages/OverridesFecha";
 import Reservas from "./pages/Reservas";
 import Facturacion from "./pages/Facturacion";
 import Configuracion from "./pages/Configuracion";
+import Productos from "./pages/Productos";
 
 function App() {
   return (
