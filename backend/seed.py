@@ -140,6 +140,33 @@ def seed():
         "cancellation_policy": "Cancelación gratuita hasta 24 horas antes del check-in"
     })
 
+    # Products catalog
+    products = [
+        {"id": str(uuid.uuid4()), "name": "Agua botella 600ml", "category": "minibar", "price": 5000, "description": "Agua mineral sin gas", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Cerveza nacional", "category": "minibar", "price": 8000, "description": "Cerveza colombiana", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Cerveza importada", "category": "minibar", "price": 12000, "description": "Cerveza importada premium", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Gaseosa", "category": "minibar", "price": 5000, "description": "Gaseosa 350ml", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Jugo natural", "category": "minibar", "price": 6000, "description": "Jugo de fruta natural", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Snack/Papas", "category": "minibar", "price": 7000, "description": "Paquete de snacks", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Vino copa", "category": "minibar", "price": 15000, "description": "Copa de vino tinto o blanco", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Desayuno buffet", "category": "restaurante", "price": 35000, "description": "Desayuno buffet completo", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Almuerzo ejecutivo", "category": "restaurante", "price": 28000, "description": "Almuerzo del día", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Cena a la carta", "category": "restaurante", "price": 45000, "description": "Cena en restaurante", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Café/Aromática", "category": "restaurante", "price": 5000, "description": "Bebida caliente", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Lavado prenda", "category": "lavanderia", "price": 8000, "description": "Lavado por prenda", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Planchado prenda", "category": "lavanderia", "price": 5000, "description": "Planchado por prenda", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Lavado express", "category": "lavanderia", "price": 15000, "description": "Servicio express 2 horas", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Room service", "category": "room_service", "price": 10000, "description": "Cargo por servicio a habitación", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Amenidades extra", "category": "room_service", "price": 20000, "description": "Kit de amenidades adicional", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Toallas extra", "category": "room_service", "price": 5000, "description": "Juego de toallas adicional", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Parking/día", "category": "otros", "price": 25000, "description": "Estacionamiento por día", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Spa básico", "category": "otros", "price": 80000, "description": "Sesión de spa básica", "is_active": True},
+        {"id": str(uuid.uuid4()), "name": "Late checkout", "category": "otros", "price": 50000, "description": "Salida tardía hasta las 16:00", "is_active": True},
+    ]
+    for p in products:
+        p["created_at"] = datetime.now(timezone.utc).isoformat()
+    db.products.insert_many(products)
+
     print("Seed completado exitosamente!")
     print("Admin: admin@casaalma.com / admin123")
     print("Recepción: recepcion@casaalma.com / recepcion123")
