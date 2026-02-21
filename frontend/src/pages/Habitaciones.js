@@ -104,7 +104,8 @@ export default function Habitaciones() {
     }).catch(() => setLoading(false));
   }, [search, statusFilter, floorFilter, typeFilter]);
 
-  useEffect(() => { fetchRooms(); api.get('/room-types').then(r => setRoomTypes(r.data)).catch(() => {}); }, []);
+  useEffect(() => { fetchRooms(); }, [fetchRooms]);
+  useEffect(() => { api.get('/room-types').then(r => setRoomTypes(r.data)).catch(() => {}); }, []);
 
   const openRoom = (room) => { setSelectedRoom(room); setDrawerOpen(true); };
   const closeDrawer = () => { setDrawerOpen(false); setTimeout(() => setSelectedRoom(null), 300); };
