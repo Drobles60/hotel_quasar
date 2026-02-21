@@ -87,7 +87,19 @@ async def _build_invoice(reservation_id: str):
             "total": sc.get("total", sc["quantity"] * sc["unit_price"])
         })
 
-    subtotal = room_subtotal + services_subtotal
+    # Consumption line items
+    for c in consumptions:
+        line_items.append({
+            "type": "consumption",
+            "id": c["id"],
+            "description": c["product_name"],
+            "detail": c.get("category", "consumo"),
+            "quantity": c["quantity"],
+            "unit_price": c["unit_price"],
+            "total": c.get("total", c["quantity"] * c["unit_price"])
+        })
+
+    subtotal = room_subtotal + services_subtotal + consumptions_subtotal
     discount = invoice.get("discount", 0) if invoice else 0
     tax_amount = round((subtotal - discount) * tax_rate / 100, 0)
     total = subtotal - discount + tax_amount
