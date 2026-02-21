@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from database import db
 from auth import get_current_user, require_role
 from models import RoomInput, RoomStatusInput, AmenityAssignInput
+from audit_helper import log_audit
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
