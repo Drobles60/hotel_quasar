@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from database import db
 from auth import hash_password, verify_password, create_token, get_current_user, require_role
 from models import LoginInput, RegisterInput
+from audit_helper import log_session, log_audit
 import uuid
 from datetime import datetime, timezone
 
@@ -9,7 +10,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 @router.post("/login")
-async def login(data: LoginInput):
+async def login(data: LoginInput, request: Request):
     user = await db.users.find_one({"email": data.email}, {"_id": 0})
     if not user or not verify_password(data.password, user["password_hash"]):
         raise HTTPException(401, "Credenciales inválidas")
@@ -17,6 +18,9 @@ async def login(data: LoginInput):
         "id": user["id"], "email": user["email"],
         "role": user["role"], "name": user["name"]
     })
+    ua = request.headers.get("user-agent", "")
+    await log_session(user["id"], user["name"], ua)
+    await log_audit(user["id"], user["name"], "login", "user", user["id"])
     return {
         "token": token,
         "user": {
