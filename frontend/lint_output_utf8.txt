@@ -1,0 +1,51 @@
+﻿
+> hotel-chamba-frontend@0.0.1 lint
+> eslint -c ./eslint.config.js "./src*/**/*.{js,cjs,mjs,vue}"
+
+
+C:\Users\Administrator\Desktop\hotelchamba\hotelchamba\frontend\src\components\room-modal\TabConsumos.vue
+  187:12  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Administrator\Desktop\hotelchamba\hotelchamba\frontend\src\pages\AmenitiesPage.vue
+  185:14  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Administrator\Desktop\hotelchamba\hotelchamba\frontend\src\pages\CatalogoPage.vue
+  330:26  error  'computed' is defined but never used  no-unused-vars
+  330:36  error  'watch' is defined but never used     no-unused-vars
+
+C:\Users\Administrator\Desktop\hotelchamba\hotelchamba\frontend\src\pages\FacturacionPage.vue
+  517:14  error  'err' is defined but never used  no-unused-vars
+  534:12  error  'err' is defined but never used  no-unused-vars
+  552:12  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Administrator\Desktop\hotelchamba\hotelchamba\frontend\src\pages\HabitacionDetallePage.vue
+  193:12  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Administrator\Desktop\hotelchamba\hotelchamba\frontend\src\pages\HabitacionesPage.vue
+  256:11  error  Empty block statement  no-empty
+
+C:\Users\Administrator\Desktop\hotelchamba\hotelchamba\frontend\src\pages\OverridesFechaPage.vue
+  192:14  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Administrator\Desktop\hotelchamba\hotelchamba\frontend\src\pages\ProductosPage.vue
+  237:14  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Administrator\Desktop\hotelchamba\hotelchamba\frontend\src\pages\ReservasPage.vue
+  232:12  error  'err' is defined but never used  no-unused-vars
+  232:17  error  Empty block statement            no-empty
+  239:12  error  'err' is defined but never used  no-unused-vars
+  239:17  error  Empty block statement            no-empty
+  265:14  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Administrator\Desktop\hotelchamba\hotelchamba\frontend\src\pages\TarifasPage.vue
+  192:14  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Administrator\Desktop\hotelchamba\hotelchamba\frontend\src\pages\TemporadasPage.vue
+  212:14  error  'err' is defined but never used  no-unused-vars
+
+C:\Users\Administrator\Desktop\hotelchamba\hotelchamba\frontend\src\pages\TiposHabitacionPage.vue
+  252:12  error  'err' is defined but never used  no-unused-vars
+  266:12  error  'err' is defined but never used  no-unused-vars
+
+Ô£û 20 problems (20 errors, 0 warnings)
+

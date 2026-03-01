@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "skills": {
+    "korean-ime-handler": {
+      "source": "fingul/vue-quasar-nicegui-ime-skill",
+      "sourceType": "github",
+      "computedHash": "582a69ca57f16b07ba608ee94fa87423ad1db0cda8befa777bd2caafe505ea72"
+    },
+    "quasar-queue": {
+      "source": "gravito-framework/gravito",
+      "sourceType": "github",
+      "computedHash": "299e81a35e4217249a800b0a091f64ca0160ec8d583e565da6a4de04e7ae3a8c"
+    },
+    "quasar-skilld": {
+      "source": "harlan-zw/vue-ecosystem-skills",
+      "sourceType": "github",
+      "computedHash": "5e48fcaf59bc84ebecaf2a647cb0ef530f24ae1e476c28481be1c557b27ec538"
+    }
+  }
+}
